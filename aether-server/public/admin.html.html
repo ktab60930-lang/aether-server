@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER — لوحة إدارة الأدمن</title>
+  <style>
+    :root {
+      --bg: #090a0d;
+      --panel: #111318;
+      --panel-2: #171a21;
+      --border: #292d35;
+      --text: #f3f5f8;
+      --muted: #8d949f;
+      --accent: #ffffff;
+      --accent-ink: #090a0d;
+      --err: #ff6b6b;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      min-height: 100vh;
+      padding: 24px 16px;
+      line-height: 1.6;
+    }
+    .container { max-width: 960px; margin: 0 auto; display: grid; gap: 18px; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      width: 38px; height: 38px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--panel-2);
+      display: grid; place-items: center; font-size: 18px;
+    }
+    .admin-login {
+      max-width: 440px;
+      margin: 24px auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 22px;
+      text-align: center;
+    }
+    .admin-lock { font-size: 28px; margin-bottom: 8px; }
+    .admin-muted { color: var(--muted); font-size: 13px; }
+    .admin-input, .select-control {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    .admin-input { margin: 14px 0; }
+    .admin-primary, .admin-chip {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .admin-primary {
+      width: 100%;
+      padding: 11px 16px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .admin-chip {
+      padding: 8px 12px;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .admin-preview { display: none; gap: 16px; }
+    .admin-preview.active { display: grid; }
+    .admin-welcome {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+    .admin-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .admin-stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .admin-stat small { color: var(--muted); display: block; font-size: 12px; }
+    .admin-stat strong { font-size: 22px; margin-top: 4px; display: block; }
+    .admin-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .admin-section-title {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .admin-tag {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    .admin-empty { text-align: center; color: var(--muted); padding: 24px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      display: none;
+      z-index: 99;
+    }
+    .toast.show { display: block; }
+    .toast.error { background: #8f2424; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark">◇</div>
+        <div>
+          <strong>AETHER / OWNER CONSOLE</strong>
+          <div class="admin-muted">لوحة إدارة الاشتراكات الحية</div>
+        </div>
+      </div>
+      <a class="admin-chip" href="/" style="text-decoration:none;">واجهة المستخدم ↗</a>
+    </header>
+
+    <div id="adminLogin" class="admin-login">
+      <div class="admin-lock">♙</div>
+      <h2>مساحة المالك</h2>
+      <p class="admin-muted">أدخل رمز الأدمن السري (ADMIN_SECRET_TOKEN) للاتصال بالخادم.</p>
+      <input class="admin-input" id="adminSecretInput" type="password" placeholder="أدخل رمز الأدمن السري..." autocomplete="off" />
+      <button class="admin-primary" id="adminLoginBtn" type="button">دخول لوحة التحكم</button>
+      <p id="adminLoginErr" class="admin-muted" style="color:var(--err);margin-top:10px;"></p>
+    </div>
+
+    <div id="adminPreview" class="admin-preview">
+      <div class="admin-welcome">
+        <div>
+          <h2>إدارة طلبات الاشتراك</h2>
+          <div class="admin-muted">تحديث تلقائي مباشر كل 8 ثوانٍ من قاعدة بيانات PostgreSQL</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="admin-chip" id="adminRefreshBtn" type="button">تحديث الآن ↻</button>
+          <button class="admin-chip" id="adminLogoutBtn" type="button">خروج</button>
+        </div>
+      </div>
+
+      <div class="admin-stats">
+        <div class="admin-stat"><small>إجمالي الطلبات</small><strong id="statTotal">0</strong></div>
+        <div class="admin-stat"><small>قيد المراجعة</small><strong id="statPending">0</strong></div>
+        <div class="admin-stat"><small>المقبولة</small><strong id="statApproved">0</strong></div>
+        <div class="admin-stat"><small>الإيرادات المعتمدة</small><strong id="statRevenue">$0</strong></div>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span>سجل طلبات الاشتراك</span>
+          <select id="adminStatusFilter" class="select-control" style="width:auto;height:34px;font-size:12px;">
+            <option value="">جميع الحالات</option>
+            <option value="pending">قيد المراجعة</option>
+            <option value="approved">مقبول</option>
+            <option value="rejected">مرفوض</option>
+          </select>
+        </div>
+        <div id="adminSubscriptionsList" style="padding:14px;display:grid;gap:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API_BASE = '';
+    const ADMIN_SESSION_KEY = 'aether_admin_bearer_token';
+    let adminPollTimer = null;
+
+    const adminLogin = document.getElementById('adminLogin');
+    const adminPreview = document.getElementById('adminPreview');
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (type === 'error' ? ' error' : '');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.className = 'toast'; }, 3500);
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getAdminToken() {
+      return sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+    }
+
+    async function fetchAdminSubscriptions() {
+      const token = getAdminToken();
+      if (!token) return;
+
+      const filter = document.getElementById('adminStatusFilter')?.value || '';
+      const url = `${API_BASE}/api/admin/subscriptions${filter ? `?status=${encodeURIComponent(filter)}` : ''}`;
+
+      const res = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+        stopAdminPolling();
+        adminPreview.classList.remove('active');
+        adminLogin.style.display = 'block';
+        throw new Error('رمز الأدمن غير صحيح أو منتهي الصلاحية.');
+      }
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'فشل جلب الطلبات');
+
+      document.getElementById('statTotal').textContent = data.stats.total;
+      document.getElementById('statPending').textContent = data.stats.pending;
+      document.getElementById('statApproved').textContent = data.stats.approved;
+      document.getElementById('statRevenue').textContent = `$${data.stats.approvedRevenue}`;
+
+      renderAdminSubscriptions(data.subscriptions);
+    }
+
+    function renderAdminSubscriptions(list) {
+      const container = document.getElementById('adminSubscriptionsList');
+      if (!list.length) {
+        container.innerHTML = `<div class="admin-empty">لا توجد طلبات اشتراك مطابقة حالياً.</div>`;
+        return;
+      }
+
+      const statusLabels = { pending: 'قيد المراجعة', approved: 'مقبول', rejected: 'مرفوض' };
+
+      container.innerHTML = list.map(sub => `
+        <div style="border:1px solid var(--border);border-radius:14px;padding:15px;background:var(--bg);display:grid;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <strong>${escapeHtml(sub.full_name)}</strong>
+              <span style="color:var(--muted);font-size:12px;"> (${escapeHtml(sub.email)})</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span class="admin-tag" style="font-family:var(--font-mono)">${escapeHtml(sub.request_code)}</span>
+              <span class="admin-tag">${escapeHtml(statusLabels[sub.status] || sub.status)}</span>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);">
+            الخطة: <strong style="color:var(--text)">${escapeHtml(sub.plan)}</strong> · المبلغ: <strong style="color:var(--text)">$${escapeHtml(sub.amount)}</strong> · المدة: ${escapeHtml(sub.duration_note || '—')} · التاريخ: ${new Date(sub.created_at).toLocaleString('ar')}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="reply_${sub.id}" class="admin-input" style="margin:0;flex:1;min-width:220px;" placeholder="اكتب رسالة للمستخدم (ستظهر له عند فحص طلبه)..." value="${escapeHtml(sub.admin_reply || '')}" />
+            <button type="button" class="admin-chip" onclick="window.__updateSub(${sub.id}, 'approved')" style="border-color:#2f6647;">قبول وإرسال ✓</button>
+            <button type="button" class="admin-chip" onclick="window.__updateSub(${sub.id}, 'rejected')" style="border-color:#9e2d2d;">رفض ✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.__updateSub = async (id, status) => {
+      const token = getAdminToken();
+      const replyInput = document.getElementById(`reply_${id}`);
+      const admin_reply = replyInput ? replyInput.value.trim() : '';
+
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/subscriptions/${id}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ status, admin_reply })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'فشل التحديث');
+        showToast(data.message);
+        await fetchAdminSubscriptions();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    function startAdminPolling() {
+      stopAdminPolling();
+      adminPollTimer = setInterval(() => {
+        if (document.activeElement && document.activeElement.id?.startsWith('reply_')) return;
+        fetchAdminSubscriptions().catch(() => {});
+      }, 8000);
+    }
+
+    function stopAdminPolling() {
+      if (adminPollTimer) { clearInterval(adminPollTimer); adminPollTimer = null; }
+    }
+
+    document.getElementById('adminLoginBtn').addEventListener('click', async () => {
+      const secret = document.getElementById('adminSecretInput').value.trim();
+      const errEl = document.getElementById('adminLoginErr');
+      errEl.textContent = '';
+      if (!secret) { errEl.textContent = 'أدخل الرمز السري أولاً.'; return; }
+
+      sessionStorage.setItem(ADMIN_SESSION_KEY, secret);
+      try {
+        await fetchAdminSubscriptions();
+        document.getElementById('adminSecretInput').value = '';
+        adminLogin.style.display = 'none';
+        adminPreview.classList.add('active');
+        startAdminPolling();
+        showToast('تم تسجيل الدخول إلى لوحة الإدارة');
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    });
+
+    document.getElementById('adminRefreshBtn').addEventListener('click', () => {
+      fetchAdminSubscriptions().then(() => showToast('تم تحديث البيانات')).catch(e => showToast(e.message, 'error'));
+    });
+    document.getElementById('adminStatusFilter').addEventListener('change', () => {
+      fetchAdminSubscriptions().catch(() => {});
+    });
+    document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      stopAdminPolling();
+      adminPreview.classList.remove('active');
+      adminLogin.style.display = 'block';
+    });
+
+    if (getAdminToken()) {
+      adminLogin.style.display = 'none';
+      adminPreview.classList.add('active');
+      fetchAdminSubscriptions().catch(() => {});
+      startAdminPolling();
+    }
+  </script>
+</body>
+</html>

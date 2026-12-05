@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER — متابعة الاشتراكات</title>
+  <style>
+    :root {
+      --bg: #090a0d;
+      --panel: #111318;
+      --panel-2: #171a21;
+      --border: rgba(255,255,255,0.12);
+      --text: #f3f5f8;
+      --muted: #98a1b0;
+      --accent: #ffffff;
+      --accent-ink: #090a0d;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      min-height: 100vh;
+      padding: 24px 16px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+    }
+    .brand strong { font-size: 18px; letter-spacing: 0.5px; display: block; }
+    .brand small { color: var(--muted); font-size: 12px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      gap: 14px;
+    }
+    .card h2 { font-size: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .field { display: grid; gap: 6px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .input, .select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .result-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .reply-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 4px;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .err { color: #ff6b6b; font-size: 13px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      display: none;
+      z-index: 99;
+    }
+    .toast.show { display: block; }
+    .toast.error { background: #8f2424; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <strong>AETHER ULTRA — بوابة المشتركين</strong>
+        <small>إرسال طلب اشتراك ومتابعة حالته ورسالة الإدارة مباشرة من قاعدة البيانات</small>
+      </div>
+      <a class="btn" href="/admin.html">لوحة الأدمن ↗</a>
+    </header>
+
+    <section class="card">
+      <h2>1. تقديم طلب اشتراك جديد (AETHER ULTRA)</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="ultraCustomerName">الاسم الكامل</label>
+          <input id="ultraCustomerName" class="input" type="text" placeholder="مثال: ياسين المنصور" />
+        </div>
+        <div class="field">
+          <label for="ultraCustomerContact">البريد الإلكتروني</label>
+          <input id="ultraCustomerContact" class="input" type="email" placeholder="name@example.com" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="ultraTerm">المدة المطلوبة</label>
+          <select id="ultraTerm" class="select">
+            <option value="شهر واحد">شهر واحد ($50)</option>
+            <option value="3 أشهر">3 أشهر ($50)</option>
+            <option value="سنة كاملة">سنة كاملة ($50)</option>
+          </select>
+        </div>
+        <div class="field" style="align-self:end;">
+          <button id="btnUltraRequest" class="btn primary" type="button">إرسال طلب الاشتراك</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="trackerSection">
+      <h2>2. متابعة حالة الطلب ورد الإدارة</h2>
+      <p class="muted">أدخل رقم الطلب الفريد لمعرفة حالته الفورية وقراءة رد الإدارة.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input id="trackCodeInput" class="input" style="flex:1;min-width:220px;" placeholder="مثال: AETH-XXXX-XXXXXX" />
+        <button class="btn primary" id="btnTrackCode" type="button">فحص الحالة</button>
+      </div>
+      <div id="trackerResultArea" style="display:grid;gap:10px;"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API_BASE = '';
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (type === 'error' ? ' error' : '');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.className = 'toast'; }, 3500);
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const statusMap = {
+      pending: 'قيد المراجعة ⏳',
+      approved: 'تم قبول الاشتراك ✅',
+      rejected: 'مرفوض ❌'
+    };
+
+    async function fetchSubscriptionByCode(code) {
+      const res = await fetch(`${API_BASE}/api/subscriptions/${encodeURIComponent(code)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'الطلب غير موجود');
+      return data.subscription;
+    }
+
+    async function loadAndShow(codeToCheck) {
+      const resultArea = document.getElementById('trackerResultArea');
+      const cleanCode = (codeToCheck || '').trim().toUpperCase();
+      if (!cleanCode) {
+        resultArea.innerHTML = `<p class="muted">لا يوجد رقم طلب محدد بعد. أرسل طلباً جديداً أو أدخل رقم طلبك أعلاه.</p>`;
+        return;
+      }
+      resultArea.innerHTML = `<p class="muted">جارٍ الاتصال بالخادم...</p>`;
+      try {
+        const sub = await fetchSubscriptionByCode(cleanCode);
+        const savedCodes = JSON.parse(localStorage.getItem('aether_sub_codes') || '[]');
+        if (!savedCodes.includes(sub.request_code)) {
+          savedCodes.unshift(sub.request_code);
+          localStorage.setItem('aether_sub_codes', JSON.stringify(savedCodes));
+        }
+        resultArea.innerHTML = `
+          <div class="result-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>رقم الطلب: <span style="font-family:var(--font-mono)">${escapeHtml(sub.request_code)}</span></strong>
+              <strong>${escapeHtml(statusMap[sub.status] || sub.status)}</strong>
+            </div>
+            <div class="muted">الاسم: ${escapeHtml(sub.full_name)} · البريد: ${escapeHtml(sub.email)}</div>
+            <div class="muted">الخطة: ${escapeHtml(sub.plan)} ($${escapeHtml(sub.amount)}) · المدة: ${escapeHtml(sub.duration_note || '—')}</div>
+            <div class="reply-box">
+              <strong style="font-size:12px;">رسالة ورد الإدارة:</strong>
+              <p style="margin-top:4px;font-size:13px;">
+                ${sub.admin_reply ? escapeHtml(sub.admin_reply) : '<span class="muted">لم يضف الأدمن رداً بعد.</span>'}
+              </p>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        resultArea.innerHTML = `<p class="err">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    const ultraRequest = document.getElementById('btnUltraRequest');
+    ultraRequest.addEventListener('click', async () => {
+      const customerName = document.getElementById('ultraCustomerName').value.trim();
+      const customerEmail = document.getElementById('ultraCustomerContact').value.trim();
+      const term = document.getElementById('ultraTerm').value;
+
+      if (!customerName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+        showToast('يرجى إدخال الاسم الكامل وبريد إلكتروني صحيح', 'error');
+        return;
+      }
+
+      ultraRequest.disabled = true;
+      try {
+        const response = await fetch(`${API_BASE}/api/subscriptions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: customerName,
+            email: customerEmail,
+            plan: 'AETHER ULTRA',
+            amount: 50,
+            duration_note: term
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'تعذر إرسال الطلب');
+
+        const sub = data.subscription;
+        const savedCodes = JSON.parse(localStorage.getItem('aether_sub_codes') || '[]');
+        if (!savedCodes.includes(sub.request_code)) {
+          savedCodes.unshift(sub.request_code);
+          localStorage.setItem('aether_sub_codes', JSON.stringify(savedCodes));
+        }
+
+        document.getElementById('trackCodeInput').value = sub.request_code;
+        showToast(`تم تسجيل طلبك! رقم المتابعة: ${sub.request_code}`);
+        await loadAndShow(sub.request_code);
+      } catch (error) {
+        showToast(error.message || 'تعذر الاتصال بالخادم.', 'error');
+      } finally {
+        ultraRequest.disabled = false;
+      }
+    });
+
+    document.getElementById('btnTrackCode').addEventListener('click', () => {
+      loadAndShow(document.getElementById('trackCodeInput').value);
+    });
+
+    const initialCodes = JSON.parse(localStorage.getItem('aether_sub_codes') || '[]');
+    if (initialCodes[0]) {
+      document.getElementById('trackCodeInput').value = initialCodes[0];
+      loadAndShow(initialCodes[0]);
+    } else {
+      loadAndShow('');
+    }
+  </script>
+</body>
+</html>
